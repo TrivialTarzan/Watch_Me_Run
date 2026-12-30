@@ -1,13 +1,17 @@
+import random
+
+import bot
 import pygame
 import pytest
 
 from game import app, settings
 from game.audio import Audio
 from game.background import Background
-from game.enemy import Enemy
+from game.director import Director
+from game.enemy import AimingEnemy, Enemy
 from game.player import Controls
 from game.scenes import GameOverScene, MenuScene, PlayScene
-from game.stages import STAGES
+from game.stages import DEMON, STAGES
 
 DT = 1 / 60
 PRESS = pygame.Event(pygame.KEYDOWN, key=pygame.K_SPACE)
@@ -62,29 +66,58 @@ def test_game_works_without_audio_device(assets, monkeypatch):
     PlayScene(assets, silent, STAGES[0]).update(DT)
 
 
-@pytest.mark.parametrize("stage", STAGES)
-def test_every_stage_can_be_played_until_death(screen, assets, audio, stage, monkeypatch):
+@pytest.mark.parametrize("stage", STAGES[:2])
+def test_standing_still_kills(screen, assets, audio, stage, monkeypatch):
     hold(monkeypatch)
+    for seed in range(5):
+        random.seed(seed)
+        scene = PlayScene(assets, audio, stage)
+        while not scene.next_scene:
+            scene.update(DT)
+            scene.draw(screen)
+            assert scene.director.time < 6
+        assert isinstance(scene.next_scene, GameOverScene)
+
+
+@pytest.mark.parametrize("stage", STAGES[:2])
+def test_run_can_be_survived(assets, audio, stage, monkeypatch):
+    random.seed(1)
+    seconds = settings.TIME_TO_FULL_DIFFICULTY + 10
     scene = PlayScene(assets, audio, stage)
-    for _ in range(int(stage.spawn_interval / DT) + 2):
+    assert bot.play(scene, monkeypatch, seconds) == seconds
+
+
+def test_flying_stage_can_be_played(screen, assets, audio, monkeypatch):
+    random.seed(1)
+    hold(monkeypatch, up=True)
+    scene = PlayScene(assets, audio, STAGES[2])
+    for _ in range(60 * 5):
         scene.update(DT)
         scene.draw(screen)
-    assert len(scene.enemies) == 1
-    assert scene.next_scene is None
-    enemy = scene.enemies.sprites()[0]
-    enemy._position.update(scene.player.rect.midbottom)
-    if enemy._anchor == "bottomleft":
-        enemy._position.x -= enemy.rect.width / 2
-    scene.update(DT)
-    assert isinstance(scene.next_scene, GameOverScene)
-    scene.next_scene.draw(screen)
+    assert scene.enemies
+
+
+def test_difficulty_grows_and_new_patterns_appear():
+    random.seed(1)
+    director = Director(STAGES[1])
+
+    def spawns_in(seconds):
+        return [s for _ in range(int(seconds / DT)) for s in director.update(DT)]
+
+    start = spawns_in(8)
+    assert not any(spawn.behavior is AimingEnemy for spawn in start)
+    spawns_in(settings.TIME_TO_FULL_DIFFICULTY)
+    assert director.pace == settings.MAX_PACE
+    end = spawns_in(30)
+    assert any(spawn.behavior is AimingEnemy for spawn in end)
+    assert len(end) / 30 > len(start) / 8
 
 
 def test_transparent_corner_does_not_kill(assets, audio, monkeypatch):
     hold(monkeypatch)
     scene = PlayScene(assets, audio, STAGES[0])
-    enemy = Enemy(assets, STAGES[0].enemy)
-    monkeypatch.setattr(enemy, "update", lambda dt: None)
+    enemy = Enemy(assets, DEMON, 330)
+    monkeypatch.setattr(enemy, "update", lambda dt, target: None)
     # Bottom right corner of the demon image is empty
     enemy.rect.bottomright = scene.player.rect.move(12, 0).bottomleft
     scene.enemies.add(enemy)

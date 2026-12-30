@@ -27,13 +27,32 @@ GRAVITY = 3600
 
 # Enemies
 ENEMY_ANIMATION_FPS = 6.6
-ENEMY_SPAWN_X = (900, 1100)
-ENEMY_SPAWN_Y = (280, 330)
-ENEMY_SPEED_X = (120, 300)
-ENEMY_SPEED_Y = (60, 180)
-ENEMY_TOP_LIMIT = 50
-ENEMY_BOTTOM_LIMIT = 400
-ENEMY_CHANGES_PER_SECOND = 1  # average rate of random speed/direction changes
+ENEMY_SPAWN_X = 850
+FLY_SPEED = 330
+
+# Attacking enemies: slow down for a warning, then attack
+WARNING_SPEED = 20
+CHARGER_SPEED = 260
+CHARGE_WARNING_X = 560
+CHARGE_WARNING_TIME = 0.6
+CHARGE_SPEED = 520
+AIM_WARNING_X = 640
+AIM_WARNING_TIME = 0.7
+AIM_SPEED = 560
+BLINKS_PER_SECOND = 6
+
+# Drifting enemies
+DRIFT_SPEED_X = (150, 330)
+DRIFT_SPEED_Y = (60, 180)
+DRIFT_TURNS_PER_SECOND = 1
+DRIFT_TOP_LIMIT = 50
+DRIFT_BOTTOM_LIMIT = 370
+
+# Difficulty
+TIME_TO_FULL_DIFFICULTY = 45
+MAX_PACE = 1.35  # how much faster everything is at full difficulty
+FIRST_PATTERN_DELAY = 0.5
+PATTERN_PAUSE = (2.0, 0.9)  # between patterns: at the start, at full difficulty
 
 # Ignore the keyboard for a moment after death, so that nobody restarts by accident
 RESTART_DELAY = 0.4

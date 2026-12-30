@@ -4,11 +4,12 @@ import pygame
 import pytest
 
 from game import settings
-from game.enemy import Enemy
+from game.enemy import AimingEnemy, ChargingEnemy, DriftingEnemy, Enemy
 from game.player import Controls, Player
-from game.stages import DEMON, STAGES
+from game.stages import DEMON, EYE, STAGES
 
 DT = 1 / 60
+TARGET = (60, 355)
 GROUND_STAGE, _, FLYING_STAGE = STAGES
 
 
@@ -64,36 +65,53 @@ def test_player_flies_only_in_flying_stage(assets):
         assert player.on_ground is not stage.can_fly
 
 
-def test_enemy_keeps_its_anchor_and_hitbox_when_frames_change(assets):
-    random.seed(1)
-    enemy = Enemy(assets, DEMON)
-    sizes = set()
-    for _ in range(120):
-        enemy.update(DT)
-        sizes.add(enemy.rect.size)
-        assert enemy.rect.size == enemy.image.get_size() == enemy.mask.get_size()
-        assert enemy.rect.bottomleft == pytest.approx(tuple(enemy._position), abs=1)
-    assert len(sizes) == 4
-
-
-@pytest.mark.parametrize("stage", STAGES)
-def test_enemy_crosses_the_screen_and_disappears(assets, stage):
-    random.seed(1)
-    group = pygame.sprite.Group()
-    for _ in range(20):
-        group.add(Enemy(assets, stage.enemy))
-    for _ in range(60 * 15):
-        group.update(DT)
-        for enemy in group:
-            assert enemy.rect.top > 0 and enemy.rect.bottom < settings.HEIGHT + 10
-    assert not group
-
-
 def test_images_are_loaded_once(assets, monkeypatch):
-    Enemy(assets, DEMON)
+    Enemy(assets, DEMON, 330)
 
     def fail(*args):
         raise AssertionError("image loaded from disk again")
 
     monkeypatch.setattr(pygame.image, "load", fail)
-    Enemy(assets, DEMON)
+    Enemy(assets, DEMON, 330)
+
+
+def test_hitbox_follows_the_animation(assets):
+    enemy = Enemy(assets, DEMON, 330)
+    sizes = set()
+    for _ in range(60):
+        enemy.update(DT, TARGET)
+        sizes.add(enemy.rect.size)
+        assert enemy.rect.size == enemy.image.get_size() == enemy.mask.get_size()
+        assert enemy.rect.bottom == 330
+    assert len(sizes) == 4
+
+
+@pytest.mark.parametrize("behavior", [Enemy, ChargingEnemy, AimingEnemy, DriftingEnemy])
+def test_every_enemy_leaves_the_screen(assets, behavior):
+    random.seed(1)
+    group = pygame.sprite.Group(behavior(assets, DEMON, 330) for _ in range(10))
+    for _ in range(60 * 10):
+        group.update(DT, TARGET)
+    assert not group
+
+
+def test_demon_warns_before_it_charges(assets):
+    demon = ChargingEnemy(assets, DEMON, 330)
+    speeds = []
+    for _ in range(150):
+        x = demon._position.x
+        demon.update(DT, TARGET)
+        speeds.append((x - demon._position.x) / DT)
+    slow = [s for s in speeds if s < 50]
+    assert len(slow) * DT == pytest.approx(settings.CHARGE_WARNING_TIME, abs=0.05)
+    assert speeds[-1] == pytest.approx(settings.CHARGE_SPEED, abs=1)
+
+
+@pytest.mark.parametrize("target", [(60, 355), (400, 355), (60, 140)])
+def test_aiming_eye_flies_through_the_place_where_player_was(assets, target):
+    eye = AimingEnemy(assets, EYE, 220)
+    hit = False
+    for _ in range(240):
+        eye.update(DT, target)
+        hit = hit or eye.rect.collidepoint(target)
+    assert hit

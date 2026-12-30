@@ -5,7 +5,7 @@
 
 You are a chicken. Demons are coming. Just run.
 
-**Work in progress:** the first stage is playable. Scoring, rising difficulty and moving between stages are still to come.
+**Work in progress:** the first two stages are playable. Scoring and moving between stages are still to come.
 
 ## About
 
@@ -24,13 +24,13 @@ pip install -r requirements.txt
 python main.py
 ```
 
-To try an unfinished stage, use `python main.py --stage 2` or `--stage 3`.
+To choose a stage, use `python main.py --stage 2` or `--stage 3` (unfinished).
 
 ## Controls
 
 | Key | Action |
 | --- | --- |
-| Space | start / jump |
+| Space | start / jump (hold longer to jump higher) |
 | A, D | move left / right |
 | W, S | fly up / down (stage 3 only) |
 
@@ -41,7 +41,9 @@ To try an unfinished stage, use `python main.py --stage 2` or `--stage 3`.
 | `game/app.py` | window and main loop |
 | `game/scenes.py` | menu, gameplay and game over screens |
 | `game/player.py`, `game/enemy.py` | characters |
-| `game/stages.py` | descriptions of stages and enemies |
+| `game/stages.py` | descriptions of stages, enemies and their patterns |
+| `game/director.py` | decides when enemies appear and how fast the game is |
+| `game/background.py` | scrolling background |
 | `game/assets.py`, `game/audio.py` | images, fonts and sound |
 | `game/settings.py` | speeds, sizes and other numbers |
 

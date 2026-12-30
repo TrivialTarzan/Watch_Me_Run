@@ -7,7 +7,7 @@ import pygame
 
 from game import settings
 from game.background import Background
-from game.enemy import Enemy
+from game.director import Director
 from game.player import Controls, Player
 
 TITLE_FONT = "Them People.ttf"
@@ -90,7 +90,7 @@ class PlayScene(Scene):
         super().__init__(assets, audio, stage)
         self.player = Player(assets, stage)
         self.enemies = pygame.sprite.Group()
-        self._time_to_spawn = stage.spawn_interval
+        self.director = Director(stage)
         self.background = Background(assets, stage)
         audio.play_music()
 
@@ -98,20 +98,18 @@ class PlayScene(Scene):
         if self.player.update(dt, Controls.from_keyboard()):
             self.audio.play_jump()
             self.background.next_color()
-        self.background.update(dt, pace=1)
-        self._spawn_enemies(dt)
-        self.enemies.update(dt)
+        for spawn in self.director.update(dt):
+            bottom = self.stage.ground_y - spawn.height
+            self.enemies.add(
+                spawn.behavior(self.assets, spawn.enemy, bottom, self.director.pace)
+            )
+        self.background.update(dt, self.director.pace)
+        self.enemies.update(dt, self.player.rect.center)
         # Compares visible pixels, not rectangles
         if pygame.sprite.spritecollideany(
             self.player, self.enemies, pygame.sprite.collide_mask
         ):
             self.switch_to(GameOverScene)
-
-    def _spawn_enemies(self, dt):
-        self._time_to_spawn -= dt
-        if self._time_to_spawn <= 0:
-            self._time_to_spawn += self.stage.spawn_interval
-            self.enemies.add(Enemy(self.assets, self.stage.enemy))
 
     def draw(self, screen):
         self.background.draw(screen)

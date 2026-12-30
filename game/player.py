@@ -32,11 +32,11 @@ class Player(pygame.sprite.Sprite):
         super().__init__()
         self._stage = stage
         self._walk = {
-            side: assets.sprites(f"character/walk_{i}_{side}.png" for i in (1, 2))
+            side: assets.frames(f"character/walk_{i}_{side}.png" for i in (1, 2))
             for side in ("left", "right")
         }
         self._jump = {
-            side: assets.sprite(f"character/jump_{side}.png")
+            side: assets.frame(f"character/jump_{side}.png")
             for side in ("left", "right")
         }
         self._side = "right"
@@ -105,8 +105,9 @@ class Player(pygame.sprite.Sprite):
         if self.on_ground:
             frames = self._walk[self._side]
             index = int(self._animation_time * settings.PLAYER_ANIMATION_FPS)
-            self.image = frames[index % len(frames)]
+            frame = frames[index % len(frames)]
         else:
-            self.image = self._jump[self._side]
+            frame = self._jump[self._side]
+        self.image = frame.image
+        self.mask = frame.mask
         self.rect = self.image.get_rect(midbottom=self._position)
-        self.mask = pygame.mask.from_surface(self.image)
