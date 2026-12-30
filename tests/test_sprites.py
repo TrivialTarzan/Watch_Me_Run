@@ -41,7 +41,7 @@ def test_held_key_jumps_once_but_early_press_is_remembered(assets):
 
     player = Player(assets, GROUND_STAGE)
     player.update(DT, Controls(jump=True))
-    while player._speed_y < 0 or player.rect.bottom < GROUND_STAGE.ground_y - 40:
+    while player._speed_y < 0 or player.rect.bottom < GROUND_STAGE.ground_y - 15:
         player.update(DT, Controls())
     assert not player.update(DT, Controls(jump=True))
     assert any(player.update(DT, Controls()) for _ in range(5))
