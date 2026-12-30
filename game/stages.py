@@ -17,6 +17,7 @@ class Stage:
     enemy: EnemyType
     ground_y: int
     spawn_interval: float = 4.5
+    mirror_background: bool = False  # for pictures whose edges do not match
     can_fly: bool = False  # True: move freely with W/S, no gravity
 
 
@@ -30,6 +31,7 @@ BAT = EnemyType(frames=("Enemies/Bat/bat_1.png", "Enemies/Bat/bat_2.png"))
 STAGES = (
     Stage(
         backgrounds=("BG_and_else/concepts_1.png",),
+        mirror_background=True,
         enemy=DEMON,
         ground_y=330,
     ),
@@ -40,6 +42,7 @@ STAGES = (
     ),
     Stage(
         backgrounds=("BG_and_else/BG.png",),
+        mirror_background=True,
         enemy=BAT,
         ground_y=370,
         can_fly=True,

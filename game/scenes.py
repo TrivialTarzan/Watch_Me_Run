@@ -6,6 +6,7 @@ To switch the screen, a scene puts the new one in `next_scene`.
 import pygame
 
 from game import settings
+from game.background import Background
 from game.enemy import Enemy
 from game.player import Controls, Player
 
@@ -90,14 +91,14 @@ class PlayScene(Scene):
         self.player = Player(assets, stage)
         self.enemies = pygame.sprite.Group()
         self._time_to_spawn = stage.spawn_interval
-        self._backgrounds = [assets.background(path) for path in stage.backgrounds]
-        self._background_index = 0
+        self.background = Background(assets, stage)
         audio.play_music()
 
     def update(self, dt):
         if self.player.update(dt, Controls.from_keyboard()):
             self.audio.play_jump()
-            self._background_index = (self._background_index + 1) % len(self._backgrounds)
+            self.background.next_color()
+        self.background.update(dt, pace=1)
         self._spawn_enemies(dt)
         self.enemies.update(dt)
         # Compares visible pixels, not rectangles
@@ -113,6 +114,6 @@ class PlayScene(Scene):
             self.enemies.add(Enemy(self.assets, self.stage.enemy))
 
     def draw(self, screen):
-        screen.blit(self._backgrounds[self._background_index], (0, 0))
+        self.background.draw(screen)
         screen.blit(self.player.image, self.player.rect)
         self.enemies.draw(screen)

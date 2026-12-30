@@ -3,6 +3,7 @@ import pytest
 
 from game import app, settings
 from game.audio import Audio
+from game.background import Background
 from game.enemy import Enemy
 from game.player import Controls
 from game.scenes import GameOverScene, MenuScene, PlayScene
@@ -97,7 +98,22 @@ def test_each_jump_changes_stage_2_background_once(assets, audio, monkeypatch):
     scene = PlayScene(assets, audio, STAGES[1])
     for _ in range(40):
         scene.update(DT)
-    assert scene._background_index == 1
+    assert scene.background.index == 1
+
+
+@pytest.mark.parametrize("stage", STAGES)
+def test_background_scrolls_without_gaps(screen, assets, stage):
+    background = Background(assets, stage)
+    pink = (255, 0, 255)
+    seen = set()
+    for _ in range(60 * 10):
+        background.update(DT, pace=1)
+        seen.add(int(background.offset))
+        screen.fill(pink)
+        background.draw(screen)
+        assert screen.get_at((0, 200))[:3] != pink
+        assert screen.get_at((settings.WIDTH - 1, 200))[:3] != pink
+    assert len(seen) > 500
 
 
 def test_main_loop_runs_and_quits(screen, monkeypatch):

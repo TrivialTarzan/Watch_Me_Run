@@ -13,6 +13,8 @@ IMAGES_DIR = ASSETS_DIR / "images"
 FONTS_DIR = ASSETS_DIR / "fonts"
 SOUNDS_DIR = ASSETS_DIR / "sounds"
 
+SCROLL_SPEED = 180  # of the background
+
 # Player
 PLAYER_START_X = 60
 PLAYER_SPEED = 180
