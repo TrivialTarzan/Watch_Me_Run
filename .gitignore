@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Editors
+.vscode/
+.idea/
+tempCodeRunnerFile.py
+
+# System
+.DS_Store
+Thumbs.db
