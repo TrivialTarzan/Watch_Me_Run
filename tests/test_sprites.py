@@ -12,12 +12,14 @@ DT = 1 / 60
 GROUND_STAGE, _, FLYING_STAGE = STAGES
 
 
-def jump_height(assets, fps):
+def jump_height(assets, fps, hold_time=1.0):
     player = Player(assets, GROUND_STAGE)
+    time = 1 / fps
     assert player.update(1 / fps, Controls(jump=True))
     highest = player.rect.bottom
     while not player.on_ground:
-        assert not player.update(1 / fps, Controls(jump=True))
+        assert not player.update(1 / fps, Controls(jump=time < hold_time))
+        time += 1 / fps
         highest = min(highest, player.rect.bottom)
     assert player.rect.bottom == GROUND_STAGE.ground_y
     return GROUND_STAGE.ground_y - highest
@@ -25,7 +27,24 @@ def jump_height(assets, fps):
 
 @pytest.mark.parametrize("fps", [30, 60, 144])
 def test_jump_height_does_not_depend_on_frame_rate(assets, fps):
-    assert jump_height(assets, fps) == pytest.approx(300, abs=5)
+    assert jump_height(assets, fps) == pytest.approx(230, abs=5)
+
+
+def test_short_press_gives_a_low_jump(assets):
+    assert 40 < jump_height(assets, 60, hold_time=0.05) < 120
+
+
+def test_held_key_jumps_once_but_early_press_is_remembered(assets):
+    player = Player(assets, GROUND_STAGE)
+    jumps = sum(player.update(DT, Controls(jump=True)) for _ in range(120))
+    assert jumps == 1
+
+    player = Player(assets, GROUND_STAGE)
+    player.update(DT, Controls(jump=True))
+    while player._speed_y < 0 or player.rect.bottom < GROUND_STAGE.ground_y - 40:
+        player.update(DT, Controls())
+    assert not player.update(DT, Controls(jump=True))
+    assert any(player.update(DT, Controls()) for _ in range(5))
 
 
 @pytest.mark.parametrize("stage", STAGES)

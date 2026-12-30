@@ -17,8 +17,10 @@ SOUNDS_DIR = ASSETS_DIR / "sounds"
 PLAYER_START_X = 60
 PLAYER_SPEED = 180
 PLAYER_EDGE_MARGIN = 6
-PLAYER_ANIMATION_FPS = 6
-JUMP_SPEED = 1470
+PLAYER_ANIMATION_FPS = 10
+JUMP_SPEED = 1287  # a fully held jump is about 230 px high
+JUMP_CUT_SPEED = 450  # releasing the key slows a rising player down to this
+JUMP_BUFFER = 0.1  # a key pressed this long before landing still counts
 GRAVITY = 3600
 
 # Enemies

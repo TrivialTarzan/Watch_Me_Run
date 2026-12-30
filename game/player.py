@@ -42,6 +42,8 @@ class Player(pygame.sprite.Sprite):
         self._side = "right"
         self._animation_time = 0.0
         self._speed_y = 0.0
+        self._jump_held = False
+        self._time_since_press = float("inf")
         self._position = pygame.Vector2(settings.PLAYER_START_X, stage.ground_y)
         self._refresh_image()
 
@@ -56,9 +58,7 @@ class Player(pygame.sprite.Sprite):
         if self._stage.can_fly:
             self._fly(dt, controls)
         else:
-            jumped = controls.jump and self.on_ground
-            if jumped:
-                self._speed_y = -settings.JUMP_SPEED
+            jumped = self._jump_if_asked(dt, controls)
             self._fall(dt)
         self._animation_time += dt
         self._refresh_image()
@@ -71,6 +71,21 @@ class Player(pygame.sprite.Sprite):
         margin = settings.PLAYER_EDGE_MARGIN + self.rect.width / 2
         x = self._position.x + direction * settings.PLAYER_SPEED * dt
         self._position.x = pygame.math.clamp(x, margin, settings.WIDTH - margin)
+
+    def _jump_if_asked(self, dt, controls):
+        """One press is one jump. The longer the key is held, the higher it goes."""
+        self._time_since_press += dt
+        if controls.jump and not self._jump_held:
+            self._time_since_press = 0.0
+        self._jump_held = controls.jump
+
+        if self.on_ground and self._time_since_press <= settings.JUMP_BUFFER:
+            self._time_since_press = float("inf")
+            self._speed_y = -settings.JUMP_SPEED
+            return True
+        if not controls.jump:
+            self._speed_y = max(self._speed_y, -settings.JUMP_CUT_SPEED)
+        return False
 
     def _fly(self, dt, controls):
         direction = controls.down - controls.up
